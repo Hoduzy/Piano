@@ -75,6 +75,7 @@ dialog h3{margin:20px 0 6px;font-size:16px}
   <div class="seg" id="mode"><button data-v="wait">기다려주기</button><button data-v="tempo">박자 맞추기</button><button data-v="listen">듣기</button></div>
   <div class="seg" id="hands"><button data-v="both">양손</button><button data-v="R">오른손</button><button data-v="L">왼손</button></div>
   <label>빠르기 <input type="range" id="tempo" min="30" max="130" step="5" value="100"><span id="tempoV"></span></label>
+  <button class="btn" id="snd">내 소리</button>
   <button class="btn" id="metro">메트로놈</button>
   <button class="btn" id="loop">구간 반복</button>
   <div id="loopBox"><input id="lf" type="number" inputmode="numeric" aria-label="시작 마디">~<input id="lt" type="number" inputmode="numeric" aria-label="끝 마디">마디</div>
@@ -95,8 +96,8 @@ dialog h3{margin:20px 0 6px;font-size:16px}
   <label class="set"><span>내려오는 음표 표시</span><input type="checkbox" id="oLane"></label>
   <label class="set"><span>반대쪽 손 반주<small>한 손 연습할 때 나머지 손을 대신 연주</small></span><input type="checkbox" id="oAcc"></label>
   <label class="set"><span>옥타브 달라도 인정<small>건반 수가 적은 피아노용</small></span><input type="checkbox" id="oOct"></label>
-  <label class="set"><span>내가 치는 소리도 컴퓨터에서 내기<small>피아노 볼륨을 0으로 하고 이어폰을 쓸 때</small></span><input type="checkbox" id="oEcho"></label>
-  <label class="set"><span>반주·듣기 소리</span><select id="oOut"><option value="">컴퓨터</option></select></label>
+  <label class="set"><span>내가 치는 소리를 이 기기에서 내기<small>피아노 볼륨을 0으로 하고 칠 때</small></span><input type="checkbox" id="oEcho"></label>
+  <label class="set"><span>반주·듣기 소리</span><select id="oOut"><option value="">이 기기</option></select></label>
   <label class="set"><span>건반 이름</span><select id="oName"><option value="do">도레미</option><option value="c">CDE</option><option value="">없음</option></select></label>
   <label class="set"><span>건반 범위</span><select id="oRange"><option value="auto">곡에 맞춤</option><option value="88">88건반 전체</option></select></label>
   <label class="set"><span>악보 크기</span><select id="oZoom"><option value=".7">작게</option><option value=".9">보통</option><option value="1.15">크게</option><option value="1.4">아주 크게</option></select></label>
@@ -134,6 +135,9 @@ const SONGS=[
  {id:'elise',t:'엘리제를 위하여 (첫 부분)',c:'베토벤',lv:'보통',bpm:66,ts:[3,8],pickup:2,
   R:'E5:1 D#5 '+'E5:1 D#5 E5 B4 D5 C5 A4:2 r:1 C4 E4 A4 B4:2 r:1 E4 G#4 B4 C5:2 r:1 E4 E5 D#5 E5 D#5 E5 B4 D5 C5 A4:2 r:1 C4 E4 A4 B4:2 r:1 E4 C5 B4 A4:6',
   L:'r:2 r:6 A2:1 E3 A3 r:3 E2:1 E3 G#3 r:3 A2:1 E3 A3 r:3 r:6 A2:1 E3 A3 r:3 E2:1 E3 G#3 r:3 A2:1 E3 A3 r:3'},
+ {id:'ballad',t:'겨울 발라드 (창작 연습곡)',c:'이 앱을 위해 새로 만든 곡',lv:'보통',bpm:76,ts:[4,4],
+  R:'A4:6 C5:2 C5:4 A4 B4:6 G4:2 D5:8 G4:4 B4 E5:6 D5:2 C5:12 r:4 F5:4 E5:2 D5 A4:8 D5:4 C5:2 B4 G4:8 E5:6 D5:2 C5:4 G4 E4:12 G4:4 C5:4 A4 F5:6 E5:2 D5:4 B4 G5:8 G5:4 E5 B4:6 C5:2 E5:12 D5:4 D5:4 F5 A5:6 G5:2 F5:4 D5 B4 D5 C5:12 D5:4 C5:16',
+  L:(()=>{const c={F:'F2:2 C3 F3 A3 C4 A3 F3 C3',G:'G2:2 D3 G3 B3 D4 B3 G3 D3',E:'E2:2 B2 E3 G3 B3 G3 E3 B2',A:'A2:2 E3 A3 C4 E4 C4 A3 E3',D:'D2:2 A2 D3 F3 A3 F3 D3 A2',C:'C2:2 G2 C3 E3 G3 E3 C3 G2'};return [...'FGEADGCCFGEADGC'].map(x=>c[x]).join(' ')+' C2+G2:16'})()},
  {id:'hanon',t:'하농 1번 (올라가기)',c:'하농',lv:'손가락 연습',bpm:80,ts:[4,4],R:hanon(4),L:hanon(3)},
 ];
 
@@ -206,6 +210,7 @@ function hush(){voices.forEach(v=>v.kill());const o=outPort();if(o){try{o.clear?
 
 /* ───── 상태 ───── */
 const opt=Object.assign({hint:true,lane:true,acc:true,oct:false,echo:false,out:'',name:'do',range:'auto',zoom:innerWidth<900?'.7':'.9',mode:'wait',hands:'both',tempo:100,metro:false},store.get('opt',{}));
+if(!opt.v2){opt.echo=true;opt.v2=1}
 const saveOpt=()=>store.set('opt',opt);
 let song,steps=[],bars=[],bpm0=100,endT=0,maxStaff=0,i=0,a=0,b=0,loopOn=false,lfv=1,ltv=1,running=false;
 let hits={},errSet=new Set(),wrong=0,done=new Set(),autoT=0,viewT=0,loading=false;
@@ -266,7 +271,9 @@ const held=new Set();
 function press(m,vel=80,src){held.add(m);keyEl[m]?.classList.add('dn');if(src!=='midi'||opt.echo){live[m]?.off(audio().currentTime);live[m]=voice(m,audio().currentTime,vel)}
   if(document.querySelector('dialog[open]')||loading||!steps.length)return;
   if(timed){if(timed.kind==='tempo')judgePress(m)}else if(opt.mode==='wait')waitPress(m)}
-function release(m){held.delete(m);keyEl[m]?.classList.remove('dn');if(live[m]){live[m].off(ac.currentTime);delete live[m]}}
+function release(m){held.delete(m);keyEl[m]?.classList.remove('dn');if(live[m]&&!pedal){live[m].off(ac.currentTime);delete live[m]}}
+/* 서스테인 페달: 떼면 누르고 있지 않은 음만 멈춘다 */
+let pedal=false;function setPedal(on){pedal=on;if(!on)for(const m in live)if(!held.has(+m)){live[m].off(ac.currentTime);delete live[m]}}
 
 /* ───── 기다려주기 모드 ───── */
 function waitPress(m){if(autoT)return;const r=req(i),k=r.includes(m)&&!(m in hits&&held.has(m)&&false)?m:opt.oct?r.find(x=>x%12===m%12&&!(x in hits)):undefined;
@@ -335,7 +342,7 @@ function draw(){requestAnimationFrame(draw);if(!opt.lane||!steps.length||!cw)ret
 let midi=null;
 /* 오래된 iPad용 MIDI 브라우저는 목록 형식이 달라서 여러 방식으로 읽는다 */
 function ports(c){const o=[];if(!c)return o;try{if(c.forEach){c.forEach(x=>o.push(x));if(o.length)return o}}catch{}try{const it=c.values();for(let q=it.next();!q.done&&o.length<99;q=it.next())o.push(q.value)}catch{}return o}
-function onMidi(e){const [s,m,v]=e.data;const c=s&0xf0;if(c===0x90&&v>0)press(m,v,'midi');else if(c===0x80||c===0x90)release(m)}
+function onMidi(e){const [s,m,v]=e.data;const c=s&0xf0;if(c===0x90&&v>0)press(m,v,'midi');else if(c===0x80||c===0x90)release(m);else if(c===0xb0&&m===64)setPedal(v>=64)}
 function scan(){const ins=ports(midi.inputs).filter(x=>x&&x.state!=='disconnected'&&!/through/i.test(x.name||''));for(const x of ports(midi.inputs))x.onmidimessage=ins.includes(x)?onMidi:null;
   const B=$('midi');B.classList.toggle('on',ins.length>0);B.textContent=ins.length?(ins[0].name||'피아노')+' 연결됨':'피아노 연결';
   const S=$('oOut');S.length=1;for(const o of ports(midi.outputs))if(!/through/i.test(o.name||''))S.add(new Option(o.name||'피아노',o.id));S.value=opt.out;if(S.selectedIndex<0)S.value='';
@@ -350,13 +357,16 @@ async function connect(show){const say=h=>{$('midiMsg').innerHTML=h;if(show&&!$(
 /* ───── 화면 연결 ───── */
 function ui(){for(const id of ['mode','hands'])for(const x of $(id).children)x.setAttribute('aria-pressed',x.dataset.v===opt[id]);
   $('play').textContent=timed?'멈춤':opt.mode==='wait'?'처음부터':'시작';$('tempo').value=opt.tempo;$('tempoV').textContent=`${opt.tempo}% (♩=${Math.round(bpm())})`;
-  $('metro').setAttribute('aria-pressed',opt.metro);$('loop').setAttribute('aria-pressed',loopOn);$('loopBox').classList.toggle('on',loopOn);$('lf').value=lfv;$('lt').value=ltv;
+  $('snd').setAttribute('aria-pressed',opt.echo);$('metro').setAttribute('aria-pressed',opt.metro);$('loop').setAttribute('aria-pressed',loopOn);$('loopBox').classList.toggle('on',loopOn);$('lf').value=lfv;$('lt').value=ltv;
   const l=opt.lane?'':'none';if(cv.style.display!==l){cv.style.display=l;sizeLane()}}
 $('play').onclick=()=>{audio();if(opt.mode==='wait')return reset(a);if(timed){stop();ui();showCur(false)}else startTimed()};
 $('mode').onclick=e=>{const v=e.target.dataset.v;if(!v)return;opt.mode=v;saveOpt();reset(Math.min(Math.max(i,a),b))};
 $('hands').onclick=e=>{const v=e.target.dataset.v;if(!v)return;opt.hands=v;saveOpt();reset(Math.min(Math.max(i,a),b))};
 $('tempo').oninput=e=>{const x=timed?nowBeat():0;opt.tempo=+e.target.value;if(timed){b0=x;t0=ac.currentTime}ui()};$('tempo').onchange=saveOpt;
 $('metro').onclick=()=>{opt.metro=!opt.metro;saveOpt();ui();if(opt.metro&&opt.mode==='wait')toast('메트로놈은 박자 맞추기와 듣기에서 울려요')};
+$('snd').onclick=()=>{opt.echo=!opt.echo;$('oEcho').checked=opt.echo;saveOpt();ui();if(opt.echo)audio()};
+/* 브라우저는 화면을 한 번 눌러야 소리를 허용한다 */
+addEventListener('pointerup',()=>{if(opt.echo)audio()});addEventListener('keydown',()=>{if(opt.echo)audio()});
 $('loop').onclick=()=>{loopOn=!loopOn;if(loopOn){lfv=steps[i].mn;ltv=Math.min(lfv+3,Math.max(...steps.map(s=>s.mn)))}reset()};
 for(const id of ['lf','lt'])$(id).onchange=()=>{const ms=steps.map(s=>s.mn),mn=Math.min(...ms),mx=Math.max(...ms),c=v=>Math.min(mx,Math.max(mn,Math.round(+v)||mn));lfv=c($('lf').value);ltv=c($('lt').value);if(lfv>ltv)id==='lf'?ltv=lfv:lfv=ltv;reset();$(id).blur()};
 $('sheet').onclick=e=>{const r=$('osmd').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=-1,bd=1e9;for(let k=a;k<=b;k++){const s=steps[k];if(y<s.y-20||y>s.y+s.h+20)continue;const d=Math.abs(s.x+s.w/2-x);if(d<bd){bd=d;best=k}}if(best>=0&&bd<120){reset(best)}};
@@ -391,7 +401,7 @@ addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INP
 addEventListener('keyup',e=>{if(down[e.code]!=null){release(down[e.code]);delete down[e.code]}});
 addEventListener('blur',()=>[...held].forEach(release));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&timed){stop();ui()}});
-let rz,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{sizeLane();lastKey='';if(innerWidth!==lastW&&steps.length){lastW=innerWidth;const at=i;layout();reset(at)}else showCur()},200)});
+let rz,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{sizeLane();lastKey='';if(innerWidth!==lastW&&steps.length){lastW=innerWidth;const at=i;buildKeys();layout();reset(at)}else showCur()},200)});
 
 sizeLane();ui();draw();
 load(SONGS.find(s=>s.id===store.get('last'))||SONGS[2]);
